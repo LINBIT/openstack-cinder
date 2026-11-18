@@ -274,6 +274,19 @@ class LinstorDriverTestCase(test.TestCase):
             driver.target_driver._connector_host_property,
         )
 
+    @mock.patch.object(drv, attribute='linstor', new=make_mock_linstor())
+    def test_client_auth_token(self):
+        conf = configuration.Configuration(None)
+        conf.conf.linstor_auth_token = 'secret-token'
+        driver = drv.LinstorDriver(configuration=conf, host='test-1')
+        self.assertEqual('secret-token', driver.c.get().auth_token)
+
+    @mock.patch.object(drv, attribute='linstor', new=make_mock_linstor())
+    def test_client_no_auth_token(self):
+        conf = configuration.Configuration(None)
+        driver = drv.LinstorDriver(configuration=conf, host='test-1')
+        self.assertIsNone(driver.c.get().auth_token)
+
     @mock.patch.object(drv, attribute='linstor',
                        new=make_mock_linstor(controller_version='1.28.2'))
     def test_check_for_setup_error_rest_version_no_unmake_available(self):
