@@ -1,0 +1,8 @@
+---
+features:
+  - |
+    The LINSTOR driver gained the ``linstor_auth_token`` option. Set it to a
+    token created with ``linstor controller auth create`` to
+    authenticate to a LINSTOR controller that requires token authentication.
+    The token is sent as a bearer token and only over HTTPS connections, so
+    ``linstor_uris`` has to use the ``linstor+ssl`` or ``https`` scheme.
