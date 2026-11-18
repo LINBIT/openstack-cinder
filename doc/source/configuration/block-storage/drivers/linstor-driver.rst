@@ -40,6 +40,26 @@ Both ``LinstorDrbdDriver`` and ``LinstorIscsiDriver`` are aliases for the
 unified ``LinstorDriver`` class with the ``linstor_direct`` option set
 appropriately.
 
+Controller authentication
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+If the LINSTOR controller requires token authentication, create a token for
+Cinder and set it in ``linstor_auth_token``. The token is only sent over
+HTTPS, so point ``linstor_uris`` at the HTTPS port of the controller:
+
+.. code-block:: console
+
+   $ linstor controller auth create cinder
+
+.. code-block:: ini
+
+   linstor_uris = linstor+ssl://linstor-controller
+   linstor_auth_token = <token>
+   linstor_trusted_ca = /etc/cinder/linstor-ca.pem
+
+If ``linstor_auth_token`` is unset, ``python-linstor`` uses the token in
+``/var/lib/linstor.d/auth.json``, if that file exists on the Cinder host.
+
 Host names
 ~~~~~~~~~~
 
