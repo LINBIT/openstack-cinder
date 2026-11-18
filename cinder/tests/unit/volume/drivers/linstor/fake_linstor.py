@@ -80,7 +80,8 @@ def _fake_node(name, spec):
 
 
 class MultiLinstor(object):
-    def __init__(self, nodes, resources, version, uri_list, timeout=None):
+    def __init__(self, nodes, resources, version, uri_list, timeout=None,
+                 auth_token=None):
         # nodes is either a set of names or a dict mapping names to a dict
         # with optional 'props' and 'addresses' entries
         self.__nodes = nodes
@@ -88,6 +89,7 @@ class MultiLinstor(object):
         self.__version = version
         self.uri_list = uri_list
         self._timeout = timeout
+        self.auth_token = auth_token
 
     def __enter__(self):
         return self
@@ -373,9 +375,9 @@ class FakeLinstorClientGetter(drv.ThreadSafeLinstorClient):
 
 
 def make_multilinstor(nodes, resources, version):
-    def f(uri_list, timeout=0):
+    def f(uri_list, timeout=0, auth_token=None):
         return MultiLinstor(
-            nodes, resources, version, uri_list, timeout,
+            nodes, resources, version, uri_list, timeout, auth_token,
         )
     return f
 

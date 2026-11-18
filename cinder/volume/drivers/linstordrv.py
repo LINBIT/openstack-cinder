@@ -75,6 +75,18 @@ linstor_opts = [
                help='Path to the PEM encoded CA certificate, used to verify '
                     'the LINSTOR controller authenticity'),
 
+    cfg.StrOpt('linstor_auth_token',
+               secret=True,
+               help='Bearer token to authenticate to the LINSTOR controller, '
+                    'as created with "linstor controller auth create". '
+                    'The token is only sent over HTTPS, so the '
+                    'controller URIs have to use the "linstor+ssl" or '
+                    '"https" scheme, or the controller has to redirect to '
+                    'HTTPS. If unset, python-linstor reads the token from '
+                    '/var/lib/linstor.d/auth.json, if that file exists. '
+                    'This file is generated automatically by the LINSTOR '
+                    'satellite.'),
+
     cfg.StrOpt('linstor_default_storage_pool_name',
                help='Default LINSTOR Storage Pool to use.'),
 
@@ -153,6 +165,7 @@ class ThreadSafeLinstorClient(object):
             client = linstor.MultiLinstor(
                 self.configuration.linstor_uris,
                 timeout=self.configuration.linstor_timeout,
+                auth_token=self.configuration.linstor_auth_token,
             )
             client.keyfile = self.configuration.safe_get('linstor_client_key')
             client.certfile = self.configuration.safe_get(
@@ -195,9 +208,12 @@ class LinstorDriver(driver.VolumeDriver):
           * Require LINSTOR 1.35; attach with make-available and detach with
             unmake-available, letting LINSTOR manage the dual-primary window
             of live migrations and keep tiebreakers
+        2.2.0 - Controller authentication
+          * Added linstor_auth_token to authenticate to the LINSTOR
+            controller with a bearer token
     """
 
-    VERSION = '2.1.0'
+    VERSION = '2.2.0'
 
     CI_WIKI_NAME = 'LINBIT_LINSTOR_CI'
 
