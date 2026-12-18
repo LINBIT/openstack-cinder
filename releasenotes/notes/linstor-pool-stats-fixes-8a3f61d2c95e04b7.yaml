@@ -1,0 +1,5 @@
+---
+fixes:
+  - |
+    LINSTOR driver: Report thick provisioning support correctly and honour the
+    ``max_over_subscription_ratio`` option instead of a fixed ratio of 20.
