@@ -458,7 +458,7 @@ class LinstorDriverTestCase(test.TestCase):
                     'linstor:do_not_place_with_regex': 'Aux/other',
                     'linstor:layer_list': 'drbd,cache,storage',
                     'linstor:provider_list': 'lvmthin,lvm',
-                    'linstor:redundancy': 1,
+                    'linstor:redundancy': '1',
                     'linstor:replicas_on_different': 'diff',
                     'linstor:replicas_on_same': 'zone=A',
                     'linstor:property:DrbdOptions/auto-quorum': 'disabled'
@@ -479,6 +479,26 @@ class LinstorDriverTestCase(test.TestCase):
         self.assertEqual(
             {'DrbdOptions/auto-quorum': 'disabled'}, rg['property_dict'],
         )
+
+    @mock.patch.object(drv, attribute='linstor', new=make_mock_linstor())
+    def test_resource_group_unchanged_redundancy_not_modified(self):
+        driver = configured_driver()
+        drv.linstor.resource_groups['cinder-redundant'] = {
+            'nr_volumes': 1,
+            'property_dict': {},
+            'redundancy': 2,
+        }
+
+        with mock.patch.object(fake_linstor.ResourceGroup,
+                               '__setattr__') as mock_setattr:
+            driver._resource_group_for_volume_type({
+                'id': 'redundant',
+                'name': 'fake-vt',
+                'extra_specs': {'linstor:redundancy': '2'},
+            })
+
+        modified = [c.args[0] for c in mock_setattr.call_args_list]
+        self.assertNotIn('redundancy', modified)
 
     @mock.patch.object(drv, attribute='linstor', new=make_mock_linstor())
     def test_create_volume_from_snapshot(self):
@@ -550,6 +570,34 @@ class LinstorDriverTestCase(test.TestCase):
         self.assertEqual(
             5 * GIB, drv.linstor.resources['basic-volume']['volumes'][0].size
         )
+
+    @mock.patch.object(drv, attribute='linstor', new=make_mock_linstor())
+    def test_update_volume_stats_provisioning(self):
+        def make_pool(thin):
+            pool = mock.Mock()
+            pool.is_diskless.return_value = False
+            pool.is_thin.return_value = thin
+            pool.is_fat.return_value = not thin
+            pool.free_space.total_capacity = 10 * GIB // 1024
+            pool.free_space.free_capacity = 5 * GIB // 1024
+            return pool
+
+        self.override_config('max_over_subscription_ratio', '3.5')
+        driver = configured_driver()
+        for pools, thin, fat in (
+            ([make_pool(thin=True)], True, False),
+            ([make_pool(thin=False)], False, True),
+            ([make_pool(thin=True), make_pool(thin=False)], True, True),
+        ):
+            with mock.patch.object(
+                fake_linstor.MultiLinstor, 'storage_pool_list_raise',
+                return_value=fake_linstor.FakeStoragePoolList(pools),
+            ):
+                stats = driver._update_volume_stats()
+            self.assertEqual(thin, stats['thin_provisioning_support'])
+            self.assertEqual(fat, stats['thick_provisioning_support'])
+            self.assertEqual('3.5', stats['max_over_subscription_ratio'])
+            self.assertEqual(10 * len(pools), stats['total_capacity_gb'])
 
     @mock.patch.object(drv, attribute='linstor', new=make_mock_linstor())
     def test_terminate_connection_force_detach(self):

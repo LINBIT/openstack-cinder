@@ -167,11 +167,9 @@ class ThreadSafeLinstorClient(object):
                 timeout=self.configuration.linstor_timeout,
                 auth_token=self.configuration.linstor_auth_token,
             )
-            client.keyfile = self.configuration.safe_get('linstor_client_key')
-            client.certfile = self.configuration.safe_get(
-                'linstor_client_cert',
-            )
-            client.cafile = self.configuration.safe_get('linstor_trusted_ca')
+            client.keyfile = self.configuration.linstor_client_key
+            client.certfile = self.configuration.linstor_client_cert
+            client.cafile = self.configuration.linstor_trusted_ca
             self._thread_local.linstor_client = client
         return self._thread_local.linstor_client
 
@@ -336,7 +334,7 @@ class LinstorDriver(driver.VolumeDriver):
         with self.c.get() as client:
             nodes = client.node_list_raise().nodes
 
-        hostname_file = self.configuration.safe_get('linstor_hostname_file')
+        hostname_file = self.configuration.linstor_hostname_file
         if hostname_file:
             with open(hostname_file) as hostname:
                 name = hostname.read().strip()
@@ -353,7 +351,7 @@ class LinstorDriver(driver.VolumeDriver):
 
     @property
     def _force_udev(self):
-        return self.configuration.safe_get('linstor_force_udev')
+        return self.configuration.linstor_force_udev
 
     @volume_utils.trace
     def _init_vendor_properties(self):
@@ -364,9 +362,7 @@ class LinstorDriver(driver.VolumeDriver):
             title='LINSTOR Storage Pool',
             description='Storage pool to use when auto-placing',
             type='str',
-            default=self.configuration.safe_get(
-                'linstor_default_storage_pool_name'
-            ),
+            default=self.configuration.linstor_default_storage_pool_name,
         )
         self._set_property(
             self._vendor_properties,
@@ -508,8 +504,8 @@ class LinstorDriver(driver.VolumeDriver):
         redundancy = self._get_linstor_property(
             'redundancy', volume_type,
         )
-        if redundancy and rg.redundancy != redundancy:
-            rg.redundancy = redundancy
+        if redundancy and rg.redundancy != int(redundancy):
+            rg.redundancy = int(redundancy)
 
         def make_aux_list(propvalue):
             if propvalue is None:
@@ -774,7 +770,7 @@ class LinstorDriver(driver.VolumeDriver):
                 image_service,
                 image_id,
                 path,
-                self.configuration.safe_get('dd_blocksize'),
+                self.configuration.volume_dd_blocksize,
                 size=volume['size'],
                 disable_sparse=disable_sparse
             )
@@ -835,7 +831,7 @@ class LinstorDriver(driver.VolumeDriver):
             vd.size for rd in resource_dfns for vd in rd.volume_definitions
         ))
         thin = any(p.is_thin() for p in storage_pools)
-        fat = any(not p.is_fat() for p in storage_pools)
+        fat = any(p.is_fat() for p in storage_pools)
         volumes_in_pool = len(resource_dfns)
 
         self._stats = {
@@ -850,7 +846,8 @@ class LinstorDriver(driver.VolumeDriver):
             'total_capacity_gb': tot,
             'provisioned_capacity_gb': provisioned_cap,
             'free_capacity_gb': free,
-            'max_over_subscription_ratio': 20.0 if thin else 0.0,
+            'max_over_subscription_ratio': (
+                self.configuration.max_over_subscription_ratio),
             'thin_provisioning_support': thin,
             'thick_provisioning_support': fat,
             'total_volumes': volumes_in_pool,
